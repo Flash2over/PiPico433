@@ -31,8 +31,8 @@ void ev1527_process_bit(bool bit_value, uint32_t duration_us) {
     if (last_change > 0) {
         uint32_t gap = now - last_change;
         
-        // Look for sync (long low period > 8ms)
-        if (!bit_value && last_state && gap > 8000) {
+        // Look for sync (long low period > 6ms)
+        if (!bit_value && last_state && gap > 6000) {
             if (!sync_found) {
                 sync_found = true;
                 bit_count = 0;
@@ -42,12 +42,12 @@ void ev1527_process_bit(bool bit_value, uint32_t duration_us) {
         
         // Decode data bits after sync
         if (sync_found && !bit_value && last_state) {
-            // Falling edge - measure high pulse width
-            if (gap > 200 && gap < 600) {
+            // Falling edge - measure high pulse width (more tolerant)
+            if (gap > 150 && gap < 700) {
                 // Short pulse = bit 0
                 bit_buffer = (bit_buffer << 1) | 0;
                 bit_count++;
-            } else if (gap > 800 && gap < 1400) {
+            } else if (gap > 700 && gap < 1600) {
                 // Long pulse = bit 1
                 bit_buffer = (bit_buffer << 1) | 1;
                 bit_count++;
@@ -82,8 +82,8 @@ void ev1527_decode_complete(uint32_t code) {
     
     uint32_t now = to_ms_since_boot(get_absolute_time());
     
-    // Skip duplicates within 2 seconds
-    if (code == last_code && (now - last_time) < 2000) {
+    // Skip duplicates within 200ms
+    if (code == last_code && (now - last_time) < 200) {
         return;
     }
     
